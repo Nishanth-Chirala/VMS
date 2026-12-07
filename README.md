@@ -50,7 +50,7 @@ VITE_SOCKET_URL=http://localhost:3000
 
 ## Deploy frontend and API
 
-Deploy the client to Vercel and the API to Render as separate services. Set these Vercel environment variables to the public Render service URL, then redeploy:
+Deploy the client directory (`client`) to Vercel and the API to Render as separate services. The client includes a Vercel rewrite so React Router URLs (for example `/app/staff` or `/track/<token>`) load the SPA when opened or refreshed directly. Set these Vercel environment variables to the public Render service URL, then redeploy:
 
 ```text
 VITE_API_URL=https://<render-service>.onrender.com/api
