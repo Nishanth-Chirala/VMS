@@ -48,6 +48,17 @@ VITE_API_URL=http://localhost:3000/api
 VITE_SOCKET_URL=http://localhost:3000
 ```
 
+## Deploy frontend and API
+
+Deploy the client to Vercel and the API to Render as separate services. Set these Vercel environment variables to the public Render service URL, then redeploy:
+
+```text
+VITE_API_URL=https://<render-service>.onrender.com/api
+VITE_SOCKET_URL=https://<render-service>.onrender.com
+```
+
+Set `CLIENT_URL` on Render to the deployed Vercel origin (for example, `https://<vercel-project>.vercel.app`). The Render service only serves the API and Socket.IO; its root URL is not the frontend. The backend does not need the Vite client build.
+
 ## Visit lifecycle
 
 `pending → approved | rejected`; an approved visit transitions to `checked_in → completed`. Pending or approved visits may be cancelled. A QR scan must explicitly specify `check_in` or `check_out`; the API checks the expected current state atomically, so retries and duplicate concurrent scans cannot check a visitor out accidentally.

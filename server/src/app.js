@@ -2,7 +2,6 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
-const path = require("path");
 const env = require("./config/env");
 const authRoutes = require("./routes/authRoutes");
 const publicRoutes = require("./routes/publicRoutes");
@@ -41,11 +40,6 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/invitations", invitationRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api", (_req, _res, next) => next(new AppError("API route not found.", 404)));
-if (env.nodeEnv === "production") {
-  const clientBuild = path.join(__dirname, "../../client/dist");
-  app.use(express.static(clientBuild));
-  app.get(/.*/, (_req, res) => res.sendFile(path.join(clientBuild, "index.html")));
-}
 app.use((error, _req, res, _next) => {
   if (res.headersSent) return;
   if (error instanceof AppError) {
