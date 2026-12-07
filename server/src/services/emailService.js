@@ -1,20 +1,41 @@
-const nodemailer = require("nodemailer");
 const env = require("../config/env");
 const Notification = require("../models/Notification");
 
-let transporter;
+const BREVO_EMAIL_API_URL = "https://api.brevo.com/v3/smtp/email";
 
-function getTransporter() {
-  if (!env.smtp.host || !env.smtp.user || !env.smtp.pass) return null;
-  if (!transporter) {
-    transporter = nodemailer.createTransport({
-      host: env.smtp.host,
-      port: env.smtp.port,
-      secure: env.smtp.secure,
-      auth: { user: env.smtp.user, pass: env.smtp.pass }
-    });
+function getSender() {
+  const match = env.mailFrom.match(/^\s*(.*?)\s*<([^<>]+)>\s*$/);
+  if (!match) return { email: env.mailFrom.trim() };
+
+  const name = match[1].replace(/^["']|["']$/g, "").trim();
+  return {
+    email: match[2].trim(),
+    ...(name ? { name } : {})
+  };
+}
+
+async function sendWithBrevo({ to, subject, text, html }) {
+  const response = await fetch(BREVO_EMAIL_API_URL, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "api-key": env.brevoApiKey,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      sender: getSender(),
+      to: [{ email: to }],
+      subject,
+      ...(text ? { textContent: text } : {}),
+      ...(html ? { htmlContent: html } : {})
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+
+  if (!response.ok) {
+    const details = await response.text();
+    throw new Error(`Brevo email API request failed (${response.status}): ${details || response.statusText}`);
   }
-  return transporter;
 }
 
 async function sendEmail({ to, subject, text, html, type, relatedVisit }) {
@@ -24,12 +45,11 @@ async function sendEmail({ to, subject, text, html, type, relatedVisit }) {
     subject,
     relatedVisit: relatedVisit || null
   });
-  const mailer = getTransporter();
   try {
-    if (mailer) {
-      await mailer.sendMail({ from: env.mailFrom, to, subject, text, html });
+    if (env.brevoApiKey) {
+      await sendWithBrevo({ to, subject, text, html });
     } else if (env.nodeEnv === "production") {
-      throw new Error("SMTP is not configured; email delivery is unavailable.");
+      throw new Error("BREVO_API_KEY is not configured; email delivery is unavailable.");
     } else {
       console.info(`[development email] to=${to} subject="${subject}"\n${text}`);
     }

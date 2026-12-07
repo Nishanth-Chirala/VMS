@@ -20,9 +20,9 @@ Full-stack visitor management application built with React, Express, MongoDB, an
 - Node.js 20+
 - MongoDB (local or Atlas)
 - Cloudinary account for private ID/photo upload
-- SMTP credentials for email delivery
+- Brevo API key and a verified sender address for email delivery
 
-Copy `.env.example` to `.env` and set `MONGO_URI`, a random `JWT_SECRET` of at least 32 characters, and the SMTP / Cloudinary settings. In development, when SMTP is not configured, email contents (including OTPs) are logged by the API; configure SMTP before production.
+Copy `.env.example` to `.env` and set `MONGO_URI`, a random `JWT_SECRET` of at least 32 characters, `BREVO_API_KEY`, `MAIL_FROM`, and the Cloudinary settings. In development, when `BREVO_API_KEY` is not configured, email contents (including OTPs) are logged by the API.
 
 ## Run locally
 
@@ -59,6 +59,8 @@ VITE_SOCKET_URL=https://<render-service>.onrender.com
 
 Set `CLIENT_URL` on Render to the deployed Vercel origin (for example, `https://<vercel-project>.vercel.app`). The Render service only serves the API and Socket.IO; its root URL is not the frontend. The backend does not need the Vite client build.
 
+Set `BREVO_API_KEY` on Render and set `MAIL_FROM` to a sender address verified in Brevo (optionally formatted as `Your App <verified@example.com>`). Email is sent using Brevo's HTTPS API, so the backend does not need SMTP ports.
+
 ## Visit lifecycle
 
 `pending → approved | rejected`; an approved visit transitions to `checked_in → completed`. Pending or approved visits may be cancelled. A QR scan must explicitly specify `check_in` or `check_out`; the API checks the expected current state atomically, so retries and duplicate concurrent scans cannot check a visitor out accidentally.
@@ -84,4 +86,4 @@ Admin imports accept `.xlsx` workbooks with a header row containing: `name`, `em
 - MongoDB TTL indexes remove expired OTP, invitation, and pass documents; a server job expires past pending/approved visits every 15 minutes; tracking access expires after the configured TTL.
 - Records are not deleted automatically. Admins may explicitly call `POST /api/admin/retention/purge` with a `retentionDays` value (minimum 30, default 365). Establish the organization’s legal retention period before using it.
 - Cloudinary assets are uploaded with authenticated delivery; the API only returns document links to authorized staff. Keep Cloudinary credentials private.
-- Use HTTPS, secure SMTP, backups, a strong JWT secret, and an appropriate reverse-proxy configuration in production. Review retention, privacy notices, and local regulations before collecting ID documents.
+- Keep API keys private, verify the sender domain, use HTTPS, maintain backups, use a strong JWT secret, and configure the reverse proxy appropriately in production. Review retention, privacy notices, and local regulations before collecting ID documents.
